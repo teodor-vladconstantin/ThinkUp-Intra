@@ -35,6 +35,52 @@ export const fieldsSchema = z
 export type ReportField = z.infer<typeof fieldSchema>;
 export type Answer = string | number | boolean | string[];
 
+export const PN_MONTHLY_REPORT_FIELDS: ReportField[] = [
+  { id: "period", type: "text", label: "Perioada raportată (lună și an)", required: true },
+  { id: "deadline", type: "date", label: "Până la data de", required: false },
+  { id: "reviewed", type: "date", label: "Revizuit la", required: false },
+  { id: "numbers", type: "textarea", label: "Activitate generală — numere actualizate (followers, parteneri, bani etc.)", required: false },
+  { id: "general", type: "textarea", label: "Activitate generală — activități și rezultate", required: false },
+  { id: "member", type: "text", label: "Activitate individuală — numele membrului", required: true },
+  { id: "hours", type: "text", label: "Activitate individuală — numărul total de ore (ex. 15h 45 min)", required: true },
+  {
+    id: "feedbackearly",
+    type: "textarea",
+    label: "A. Feedback / verificare / supervizare — zilele 1–15",
+    required: false,
+  },
+  {
+    id: "feedbacklate",
+    type: "textarea",
+    label: "A. Feedback / verificare / supervizare — ziua 16 până la sfârșitul lunii",
+    required: false,
+  },
+  {
+    id: "departmentearly",
+    type: "textarea",
+    label: "B. Task-uri pentru departament — zilele 1–15",
+    required: false,
+  },
+  {
+    id: "departmentlate",
+    type: "textarea",
+    label: "B. Task-uri pentru departament — ziua 16 până la sfârșitul lunii",
+    required: false,
+  },
+  {
+    id: "otherdepearly",
+    type: "textarea",
+    label: "C. Task-uri pentru alte departamente — zilele 1–15 (în ordine cronologică; include numerele exacte)",
+    required: false,
+  },
+  {
+    id: "otherdeptlate",
+    type: "textarea",
+    label: "C. Task-uri pentru alte departamente — ziua 16 până la sfârșitul lunii (în ordine cronologică; include numerele exacte)",
+    required: false,
+  },
+];
+
 const answerName = (id: string) => `f_${id}`;
 export { answerName };
 

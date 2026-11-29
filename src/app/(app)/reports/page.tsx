@@ -30,7 +30,7 @@ export default async function ReportsPage() {
         </div>
         {manage && (
           <Button asChild>
-            <Link href="/reports/new">Formular nou</Link>
+            <Link href="/reports/new">Creează raport</Link>
           </Button>
         )}
       </div>

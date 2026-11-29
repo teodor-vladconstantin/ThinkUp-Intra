@@ -12,7 +12,7 @@ export default async function NewReportFormPage() {
     <div className="space-y-6">
       <div className="space-y-3">
         <SectionLabel>Rapoarte</SectionLabel>
-        <h1 className="text-2xl font-semibold">Formular nou</h1>
+        <h1 className="text-2xl font-semibold">Creează raport</h1>
       </div>
       <FormBuilder />
     </div>
