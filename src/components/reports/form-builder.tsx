@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { createReportForm } from "@/app/(app)/reports/actions";
-import { FIELD_TYPES, type FieldType, type ReportField } from "@/lib/reports";
+import { FIELD_TYPES, PN_MONTHLY_REPORT_FIELDS, type FieldType, type ReportField } from "@/lib/reports";
 
 type Draft = { id: string; type: FieldType; label: string; required: boolean; options: string };
 const blank = (): Draft => ({ id: Math.random().toString(36).slice(2, 10).padEnd(4, "0"), type: "text", label: "", required: false, options: "" });
@@ -15,6 +15,8 @@ const blank = (): Draft => ({ id: Math.random().toString(36).slice(2, 10).padEnd
 // The CD builds a form here. Fields are sent as one JSON value; the server validates it again.
 export function FormBuilder() {
   const [fields, setFields] = useState<Draft[]>([blank()]);
+  const [description, setDescription] = useState("");
+  const [isPnTemplate, setIsPnTemplate] = useState(false);
   const set = (i: number, patch: Partial<Draft>) => setFields((fs) => fs.map((f, j) => (j === i ? { ...f, ...patch } : f)));
   const move = (i: number, d: number) =>
     setFields((fs) => {
@@ -36,9 +38,35 @@ export function FormBuilder() {
   );
 
   return (
-    <ActionForm action={createReportForm} submitLabel="Creează formularul" className="space-y-4">
-      <Input name="title" required maxLength={200} placeholder="Titlul formularului (ex. Raport lunar)" aria-label="Titlu" />
-      <textarea name="description" rows={2} maxLength={2000} placeholder="Descriere (opțional)" aria-label="Descriere" className={fieldClass} />
+    <ActionForm action={createReportForm} submitLabel="Creează raportul" className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant={isPnTemplate ? "default" : "outline"}
+          onClick={() => {
+            setFields(PN_MONTHLY_REPORT_FIELDS.map((f) => ({ ...f, options: f.options?.join("\n") ?? "" })));
+            setDescription("Completează un răspuns pentru fiecare membru. Scrie task-urile în ordine cronologică și precizează numărul exact de persoane, postări sau sumele implicate. Checklist-ul se verifică la meeting-ul de feedback.");
+            setIsPnTemplate(true);
+          }}
+        >
+          Încarcă modelul Raport PN lunar
+        </Button>
+        {isPnTemplate && (
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              setFields([blank()]);
+              setDescription("");
+              setIsPnTemplate(false);
+            }}
+          >
+            Formular personalizat
+          </Button>
+        )}
+      </div>
+      <Input name="title" required maxLength={200} placeholder={isPnTemplate ? "Titlul raportului (ex. Raport PN octombrie 2026)" : "Titlul formularului (ex. Raport lunar)"} aria-label="Titlu" />
+      <textarea name="description" rows={3} maxLength={2000} placeholder="Descriere (opțional)" aria-label="Descriere" className={fieldClass} value={description} onChange={(e) => setDescription(e.target.value)} />
       <input type="hidden" name="fields" value={json} />
       <ol className="space-y-3">
         {fields.map((f, i) => (
