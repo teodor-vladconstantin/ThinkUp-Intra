@@ -33,6 +33,7 @@ import {
 } from "../../actions";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ProjectPhotoLightbox } from "@/components/platform/project-photo-lightbox";
 
 type Project = {
   id: string;
@@ -116,6 +117,9 @@ export default async function ProjectPage(props: PageProps<"/platform/projects/[
   const sheetPhotoRows = (studentSheetPhotos.data ?? []) as StudentSheetPhoto[];
   const sheetEvaluationRows = (studentSheetEvaluations.data ?? []) as StudentSheetEvaluation[];
   const urls = await signedUrls(db, "project-files", [project.summary_path ?? "", ...photoRows.map((p) => p.storage_path), ...sheetPhotoRows.map((p) => p.storage_path)]);
+  const galleryUrls = photoRows
+    .map((photo) => urls.get(photo.storage_path))
+    .filter((url): url is string => Boolean(url));
   const thumb = project.thumbnail_path ? urls.get(project.thumbnail_path) : undefined;
   const avg = reviewRows.length ? (reviewRows.reduce((s, r) => s + r.rating, 0) / reviewRows.length).toFixed(1) : null;
   const canReview = me.isPeerReviewer && !isMember && project.accept_reviews && !project.archived && !reviewRows.some((r) => r.author_id === me.clerkId);
@@ -370,20 +374,38 @@ export default async function ProjectPage(props: PageProps<"/platform/projects/[
               {photoRows.length === 0 && <p className="text-sm text-muted-foreground">Nicio poză.</p>}
               <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
                 {photoRows.map((p) => (
-                  <li key={p.id} className="space-y-1">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- signed Storage URL */}
-                    <img src={urls.get(p.storage_path)} alt="" className="aspect-square w-full rounded-lg object-cover" />
-                    {isMember && (
-                      <span className="flex flex-wrap gap-1">
-                        {project.thumbnail_path !== p.storage_path && <ActionButton action={setThumbnail.bind(null, project.id, p.storage_path)}>Copertă</ActionButton>}
-                        <ActionButton action={deleteProjectPhoto.bind(null, p.id)} confirmText="Sigur?">
-                          Șterge
-                        </ActionButton>
-                      </span>
-                    )}
-                  </li>
+                  (() => {
+                    const url = urls.get(p.storage_path);
+                    const galleryIndex = url ? galleryUrls.indexOf(url) : -1;
+                    return (
+                      <li key={p.id} className="space-y-1">
+                        {url ? (
+                          <button
+                            type="button"
+                            data-project-photo-lightbox={galleryIndex}
+                            aria-label="Deschide poza în navigator"
+                            className="block min-h-11 w-full cursor-zoom-in rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element -- signed Storage URL */}
+                            <img src={url} alt="" className="aspect-square w-full rounded-lg object-cover" />
+                          </button>
+                        ) : (
+                          <div className="aspect-square w-full rounded-lg bg-muted" aria-hidden="true" />
+                        )}
+                        {isMember && (
+                          <span className="flex flex-wrap gap-1">
+                            {project.thumbnail_path !== p.storage_path && <ActionButton action={setThumbnail.bind(null, project.id, p.storage_path)}>Copertă</ActionButton>}
+                            <ActionButton action={deleteProjectPhoto.bind(null, p.id)} confirmText="Sigur?">
+                              Șterge
+                            </ActionButton>
+                          </span>
+                        )}
+                      </li>
+                    );
+                  })()
                 ))}
               </ul>
+              <ProjectPhotoLightbox photos={galleryUrls} />
               {isMember && <FileUpload bucket="project-files" folder={project.id} accept="image/*" label="Adaugă poză" complete={addProjectPhoto.bind(null, project.id)} />}
             </CardContent>
           </Card>
