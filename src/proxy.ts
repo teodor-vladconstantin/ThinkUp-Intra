@@ -8,7 +8,21 @@ import { clerkMiddleware } from "@clerk/nextjs/server";
 //   - (app)/layout.tsx: signed-out -> /sign-in, no active profile -> "Nu ai acces"
 //   - every server action: requireProfile()
 //   - Postgres RLS on every query made with the user client
-export default clerkMiddleware();
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+
+export default clerkMiddleware({
+  contentSecurityPolicy: {
+    strict: true,
+    directives: {
+      "connect-src": supabaseUrl ? [supabaseUrl, "https://*.supabase.co"] : ["https://*.supabase.co"],
+      "img-src": supabaseUrl ? [supabaseUrl, "https://*.supabase.co", "blob:", "data:"] : ["https://*.supabase.co", "blob:", "data:"],
+      "worker-src": ["self", "blob:"],
+      "object-src": ["none"],
+      "base-uri": ["self"],
+      "frame-ancestors": ["none"],
+    },
+  },
+});
 
 export const config = {
   matcher: [
