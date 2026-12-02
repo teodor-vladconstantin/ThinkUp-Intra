@@ -43,7 +43,7 @@ export default async function ChallengesPage(props: PageProps<"/platform/challen
       <div className="space-y-3">
         <SectionLabel>Platforma ambasadorilor</SectionLabel>
         <h1 className="text-2xl font-semibold">Challenge-uri</h1>
-        <Link href={archived ? "/platform/challenges" : "/platform/challenges?archived=1"} className="text-sm text-primary hover:underline">
+        <Link href={archived ? "/platform/challenges" : "/platform/challenges?archived=1"} className="inline-flex min-h-11 items-center rounded-md px-2 text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           {archived ? "← Active" : "Vezi arhivate"}
         </Link>
       </div>
@@ -74,7 +74,7 @@ export default async function ChallengesPage(props: PageProps<"/platform/challen
                   {c.deadline && <Badge variant="secondary">până la {formatDate(c.deadline)}</Badge>}
                   <Badge variant="secondary">max {MAX_CHALLENGE_SCORE}p</Badge>
                   {mentor && c.created_by === me.clerkId && (
-                    <ActionButton action={setChallengeArchived.bind(null, c.id, !c.archived)} confirmText="Confirmă">
+                    <ActionButton action={setChallengeArchived.bind(null, c.id, !c.archived)} confirmText="Confirmă" className="min-h-11">
                       {c.archived ? "Reactivează" : "Arhivează"}
                     </ActionButton>
                   )}
@@ -89,7 +89,7 @@ export default async function ChallengesPage(props: PageProps<"/platform/challen
                       .filter((p) => !p.archived)
                       .map((p) => (
                         <li key={p.id}>
-                          <Link href={`/platform/projects/${p.id}`} className="text-primary hover:underline">
+                          <Link href={`/platform/projects/${p.id}`} className="inline-flex min-h-11 items-center rounded-md px-2 text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                             {p.name}
                           </Link>
                         </li>
