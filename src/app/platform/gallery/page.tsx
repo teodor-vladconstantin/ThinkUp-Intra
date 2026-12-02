@@ -92,12 +92,12 @@ export default async function GalleryPage(props: PageProps<"/platform/gallery">)
       </div>
 
       {/* Plain GET form: the filters live in the URL, so a view can be shared as a link. */}
-      <form className="flex flex-wrap items-center gap-2" action="/platform/gallery" role="search" data-tour="gallery-search">
+      <form className="flex flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap sm:items-center" action="/platform/gallery" role="search" data-tour="gallery-search">
         <Select
           name="challenge"
           defaultValue={challengeParam}
           aria-label="Challenge"
-          className="w-auto min-w-52"
+          className="w-full min-w-0 sm:w-auto sm:min-w-52"
           options={[
             { value: "", label: "Toate challenge-urile" },
             ...(hasNoChallenge ? [{ value: "none", label: "Fără challenge" }] : []),
@@ -108,14 +108,14 @@ export default async function GalleryPage(props: PageProps<"/platform/gallery">)
           name="project"
           defaultValue={projectId ?? ""}
           aria-label="Proiect"
-          className="w-auto min-w-52"
+          className="w-full min-w-0 sm:w-auto sm:min-w-52"
           options={[{ value: "", label: "Toate proiectele" }, ...projectOptions.map((s) => ({ value: s.project_id, label: s.project_name }))]}
         />
-        <Button type="submit" variant="outline">
+        <Button type="submit" variant="outline" className="min-h-11 w-full sm:w-auto">
           Filtrează
         </Button>
         {(challengeParam || projectId) && (
-          <Link href="/platform/gallery" className="text-sm text-primary hover:underline">
+          <Link href="/platform/gallery" className="inline-flex min-h-11 items-center text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             Șterge filtrele
           </Link>
         )}
@@ -129,7 +129,7 @@ export default async function GalleryPage(props: PageProps<"/platform/gallery">)
       {photos.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nicio poză{challengeParam || projectId ? " pentru filtrele alese" : " încă"}.</p>
       ) : (
-        <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+        <ul className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
           {photos.map((p) => {
             const url = urls.get(p.storage_path);
             return (
@@ -145,7 +145,7 @@ export default async function GalleryPage(props: PageProps<"/platform/gallery">)
                 <div className="space-y-1.5 p-3 text-sm">
                   <p className="font-medium leading-tight">
                     {me.canAccessPlatform ? (
-                      <Link href={`/platform/projects/${p.project_id}`} className="hover:text-primary hover:underline">
+                      <Link href={`/platform/projects/${p.project_id}`} className="inline-flex min-h-11 items-center hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                         {p.project_name}
                       </Link>
                     ) : (
@@ -170,14 +170,14 @@ export default async function GalleryPage(props: PageProps<"/platform/gallery">)
       {pages > 1 && (
         <nav className="flex items-center justify-between text-sm" aria-label="Paginare">
           {page > 1 ? (
-            <Link href={href({ page: String(page - 1) })} className="text-primary hover:underline">
+            <Link href={href({ page: String(page - 1) })} className="inline-flex min-h-11 items-center rounded-md px-2 text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               ← Mai noi
             </Link>
           ) : (
             <span />
           )}
           {page < pages && (
-            <Link href={href({ page: String(page + 1) })} className="text-primary hover:underline">
+            <Link href={href({ page: String(page + 1) })} className="inline-flex min-h-11 items-center rounded-md px-2 text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               Mai vechi →
             </Link>
           )}

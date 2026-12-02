@@ -127,7 +127,7 @@ export default async function ProjectPage(props: PageProps<"/platform/projects/[
         <SectionLabel>Proiect</SectionLabel>
         {thumb && (
           // eslint-disable-next-line @next/next/no-img-element -- signed Storage URL
-          <img src={thumb} alt="" className="aspect-[3/1] w-full rounded-xl object-cover" />
+          <img src={thumb} alt={`Copertă pentru proiectul ${project.name}`} className="aspect-[3/1] w-full rounded-xl object-cover" />
         )}
         <h1 className="text-2xl font-semibold">{project.name}</h1>
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -372,7 +372,7 @@ export default async function ProjectPage(props: PageProps<"/platform/projects/[
                 {photoRows.map((p) => (
                   <li key={p.id} className="space-y-1">
                     {/* eslint-disable-next-line @next/next/no-img-element -- signed Storage URL */}
-                    <img src={urls.get(p.storage_path)} alt="" className="aspect-square w-full rounded-lg object-cover" />
+                    <img src={urls.get(p.storage_path)} alt={`Poză din proiectul ${project.name}`} className="aspect-square w-full rounded-lg object-cover" />
                     {isMember && (
                       <span className="flex flex-wrap gap-1">
                         {project.thumbnail_path !== p.storage_path && <ActionButton action={setThumbnail.bind(null, project.id, p.storage_path)}>Copertă</ActionButton>}
