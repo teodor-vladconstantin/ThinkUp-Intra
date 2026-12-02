@@ -93,7 +93,7 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"flow_super","role":"authenticated"}', true);
 set local role authenticated;
 insert into rls_results (persona, check_name, expected, actual) values
-  ('superadmin', 'revoke CEO invitation', 'ok', pg_temp.try($q$update invitations set status = 'revoked' where email = 'ceo.test@think-up.academy' and status = 'pending'$q$));
+  ('superadmin', 'revoke CEO invitation', 'ok', pg_temp.try($q$select revoke_invitation(id) from invitations where email = 'ceo.test@think-up.academy' and status = 'pending'$q$));
 insert into rls_results (persona, check_name, expected, actual) values
   ('superadmin', 're-invite after revoke', 'ok', pg_temp.try($q$insert into invitations (email, role, invited_by) values ('ceo.test@think-up.academy', 'ceo', 'flow_super')$q$));
 reset role;

@@ -55,6 +55,7 @@ set local role authenticated;
 insert into rls_results (persona, check_name, expected, actual) values
   ('student', 'is_staff', 'false', pg_temp.val($q$select is_staff()::text$q$)),
   ('student', 'is_ambassador', 'true', pg_temp.val($q$select is_ambassador()::text$q$)),
+  ('student', 'is_peer_reviewer', 'true', pg_temp.val($q$select is_peer_reviewer()::text$q$)),
   ('student', 'can_access_platform', 'true', pg_temp.val($q$select can_access_platform()::text$q$)),
   ('student', 'can_access_pn', 'false', pg_temp.val($q$select can_access_pn()::text$q$)),
   ('student', 'profiles: only own row', '1', pg_temp.cnt($q$select 1 from profiles$q$)),
@@ -114,6 +115,7 @@ set local role authenticated;
 insert into rls_results (persona, check_name, expected, actual) values
   ('tech_ambassador', 'is_staff', 'true', pg_temp.val($q$select is_staff()::text$q$)),
   ('tech_ambassador', 'can_access_platform', 'true', pg_temp.val($q$select can_access_platform()::text$q$)),
+  ('tech_ambassador', 'is_peer_reviewer', 'true', pg_temp.val($q$select is_peer_reviewer()::text$q$)),
   ('tech_ambassador', 'ambassadors (not even own row)', '0', pg_temp.cnt($q$select 1 from ambassadors$q$)),
   ('tech_ambassador', 'schools', '0', pg_temp.cnt($q$select 1 from schools$q$)),
   ('tech_ambassador', 'ambassador_contacts', '0', pg_temp.cnt($q$select 1 from ambassador_contacts$q$)),
@@ -136,10 +138,13 @@ select set_config('request.jwt.claims', '{"sub":"x_pn","role":"authenticated"}',
 set local role authenticated;
 insert into rls_results (persona, check_name, expected, actual) values
   ('mentor_pn', 'can_access_platform', 'true', pg_temp.val($q$select can_access_platform()::text$q$)),
+  ('mentor_pn', 'is_peer_reviewer', 'false', pg_temp.val($q$select is_peer_reviewer()::text$q$)),
   ('mentor_pn', 'student profiles visible', '2', pg_temp.cnt($q$select 1 from profiles where role = 'student' and clerk_id like 'x\_%'$q$)),
   ('mentor_pn', 'sees ambassador links', '2', pg_temp.cnt($q$select 1 from ambassadors where profile_id like 'x\_%'$q$));
 insert into rls_results (persona, check_name, expected, actual) values
   ('mentor_pn', 'invite student', 'ok', pg_temp.try($q$insert into invitations (email, role, invited_by) values ('x.s3@think-up.academy', 'student', 'x_pn')$q$));
+insert into rls_results (persona, check_name, expected, actual) values
+  ('mentor_pn', 'inv_update: cannot edit invitation', 'denied', pg_temp.try($q$update invitations set role = 'vp' where email = 'x.s3@think-up.academy'$q$));
 insert into rls_results (persona, check_name, expected, actual) values
   ('mentor_pn', 'invite student into a department', 'denied', pg_temp.try($q$insert into invitations (email, role, department_id, invited_by) values ('x.s4@think-up.academy', 'student', (select id from departments where name = 'PN'), 'x_pn')$q$));
 insert into rls_results (persona, check_name, expected, actual) values
