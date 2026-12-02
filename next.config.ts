@@ -4,8 +4,8 @@ const nextConfig: NextConfig = {
   // Pin the workspace root to this folder (a stray lockfile in the user's home dir
   // otherwise makes Next guess the wrong root).
   turbopack: { root: import.meta.dirname },
-  // Baseline security headers on every response. A full Content-Security-Policy is not set
-  // yet: Clerk loads scripts and frames from its own domain and needs a tuned allowlist.
+  // Baseline security headers on every response. The nonce-based CSP is generated in
+  // src/proxy.ts with Clerk's native CSP integration, which keeps Clerk origins in sync.
   async headers() {
     return [
       {
