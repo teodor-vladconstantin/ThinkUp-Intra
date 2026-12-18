@@ -29,7 +29,6 @@ import {
   saveStudentSheet,
   addStudentSheetPhoto,
   deleteStudentSheetPhoto,
-  evaluateStudentSheet,
 } from "../../actions";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -75,7 +74,6 @@ type StudentSheet = {
   feedback_timeline: string;
 };
 type StudentSheetPhoto = { id: string; student_id: string; category: "preparation" | "activity" | "participants"; name: string; storage_path: string };
-type StudentSheetEvaluation = { student_id: string; innovation: number; impact: number; feedback_score: number; efficiency: number };
 
 export default async function ProjectPage(props: PageProps<"/platform/projects/[id]">) {
   const me = await requirePlatformProfile();
@@ -92,7 +90,7 @@ export default async function ProjectPage(props: PageProps<"/platform/projects/[
   const project = data as Project;
   const mentor = isPlatformMentor(me);
 
-  const [members, photos, goals, reviews, feedback, challenges, grades, people, studentSheets, studentSheetPhotos, studentSheetEvaluations] = await Promise.all([
+  const [members, photos, goals, reviews, feedback, challenges, grades, people, studentSheets, studentSheetPhotos] = await Promise.all([
     db.from("project_members").select("profile_id").eq("project_id", project.id),
     db.from("project_photos").select("id, storage_path").eq("project_id", project.id).order("created_at"),
     db.from("goals").select("id, name, description, progress, deadline").eq("project_id", project.id).order("created_at"),
@@ -104,7 +102,6 @@ export default async function ProjectPage(props: PageProps<"/platform/projects/[
     platformPeople(db),
     db.from("project_student_sheets").select("*").eq("project_id", project.id).order("updated_at", { ascending: false }),
     db.from("project_student_sheet_photos").select("id, student_id, category, name, storage_path").eq("project_id", project.id).order("created_at"),
-    db.from("project_student_sheet_evaluations").select("student_id, innovation, impact, feedback_score, efficiency").eq("project_id", project.id),
   ]);
 
   const memberIds = (members.data ?? []).map((m) => m.profile_id as string);
@@ -114,7 +111,6 @@ export default async function ProjectPage(props: PageProps<"/platform/projects/[
   const challengeRows = (challenges.data ?? []) as { id: string; name: string }[];
   const sheetRows = (studentSheets.data ?? []) as StudentSheet[];
   const sheetPhotoRows = (studentSheetPhotos.data ?? []) as StudentSheetPhoto[];
-  const sheetEvaluationRows = (studentSheetEvaluations.data ?? []) as StudentSheetEvaluation[];
   const urls = await signedUrls(db, "project-files", [project.summary_path ?? "", ...photoRows.map((p) => p.storage_path), ...sheetPhotoRows.map((p) => p.storage_path)]);
   const thumb = project.thumbnail_path ? urls.get(project.thumbnail_path) : undefined;
   const avg = reviewRows.length ? (reviewRows.reduce((s, r) => s + r.rating, 0) / reviewRows.length).toFixed(1) : null;
@@ -245,7 +241,6 @@ export default async function ProjectPage(props: PageProps<"/platform/projects/[
               {(mentor ? memberIds : memberIds.filter((id) => id === me.clerkId)).map((studentId) => {
                 const sheet = sheetRows.find((row) => row.student_id === studentId);
                 const photos = sheetPhotoRows.filter((photo) => photo.student_id === studentId);
-                const evaluation = sheetEvaluationRows.find((row) => row.student_id === studentId);
                 const ownSheet = studentId === me.clerkId;
                 const challengeName = challengeRows.find((challenge) => challenge.id === project.challenge_id)?.name ?? project.name;
 
@@ -365,30 +360,6 @@ export default async function ProjectPage(props: PageProps<"/platform/projects/[
                           );
                         })}
                       </div>
-                    )}
-
-                    {sheet && mentor && (
-                      <ActionForm action={evaluateStudentSheet} submitLabel="Salvează evaluarea" keep>
-                        <input type="hidden" name="projectId" value={project.id} />
-                        <input type="hidden" name="studentId" value={studentId} />
-                        <div className="grid gap-2 sm:grid-cols-2">
-                          {CRITERIA.map((criterion) => (
-                            <Select
-                              key={criterion.key}
-                              name={criterion.key}
-                              required
-                              aria-label={criterion.label}
-                              defaultValue={String(evaluation?.[criterion.key] ?? 1)}
-                              options={[1, 2, 3, 4, 5].map((value) => ({ value: String(value), label: `${value} — ${criterion.label}` }))}
-                            />
-                          ))}
-                        </div>
-                        {evaluation && (
-                          <p className="text-sm text-muted-foreground">
-                            Scor curent: {evaluation.innovation + evaluation.impact + evaluation.feedback_score + evaluation.efficiency} / {MAX_CHALLENGE_SCORE}
-                          </p>
-                        )}
-                      </ActionForm>
                     )}
                   </section>
                 );

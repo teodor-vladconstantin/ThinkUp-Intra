@@ -287,33 +287,6 @@ export async function deleteStudentSheetPhoto(photoId: string): Promise<FormStat
   return done("Poză ștearsă.");
 }
 
-export async function evaluateStudentSheet(_prev: FormState, formData: FormData): Promise<FormState> {
-  const me = await actor();
-  const parsed = z.object({
-    projectId: id,
-    studentId: z.string().trim().min(1).max(100),
-    innovation: grade,
-    impact: grade,
-    feedbackScore: grade,
-    efficiency: grade,
-  }).safeParse(Object.fromEntries(formData));
-  if (!me || !isPlatformMentor(me)) return fail("Doar organizatorii PN evaluează fișa.");
-  if (!parsed.success) return fail(parsed.error.issues[0].message);
-  const f = parsed.data;
-  const { error } = await createUserClient()
-    .from("project_student_sheet_evaluations")
-    .upsert({
-      project_id: f.projectId,
-      student_id: f.studentId,
-      innovation: f.innovation,
-      impact: f.impact,
-      feedback_score: f.feedbackScore,
-      efficiency: f.efficiency,
-      updated_by: me.clerkId,
-    }, { onConflict: "project_id,student_id" });
-  return error ? fail("Evaluarea nu a putut fi salvată.") : done("Evaluare salvată.");
-}
-
 // ---------- reviews & mentor feedback ----------
 
 export async function addReview(_prev: FormState, formData: FormData): Promise<FormState> {
