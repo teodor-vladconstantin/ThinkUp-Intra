@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fieldsSchema, formatAnswer, parseAnswers, PN_MONTHLY_REPORT_FIELDS, type ReportField } from "./reports";
+import { fieldsSchema, formatAnswer, nextPeriod, parseAnswers, PN_MONTHLY_REPORT_FIELDS, reportPeriod, summarize, type ReportField } from "./reports";
 
 const fields: ReportField[] = [
   { id: "aaaa", type: "text", label: "Rezumat", required: true },
@@ -33,4 +33,23 @@ test("PN monthly report template is valid and includes all individual task secti
   expect(PN_MONTHLY_REPORT_FIELDS.map((field) => field.id)).toContain("feedbackearly");
   expect(PN_MONTHLY_REPORT_FIELDS.map((field) => field.id)).toContain("departmentlate");
   expect(PN_MONTHLY_REPORT_FIELDS.map((field) => field.id)).toContain("otherdepearly");
+});
+
+test("month helpers use Romanian time", () => {
+  expect(reportPeriod(new Date("2026-12-31T22:30:00Z"))).toBe("2027-01-01"); // already 1 Jan in Bucharest
+  expect(reportPeriod(new Date("2026-12-18T12:00:00Z"))).toBe("2026-12-01");
+  expect(nextPeriod("2026-12-01")).toBe("2027-01-01");
+  expect(nextPeriod("2026-03-01")).toBe("2026-04-01");
+});
+
+test("summarize averages and tallies", () => {
+  const s = summarize(fields, [
+    { aaaa: "x", bbbb: 4, cccc: ["a"], dddd: true },
+    { aaaa: "y", bbbb: 2, cccc: ["a", "b"], dddd: false },
+    { aaaa: "z" },
+  ]);
+  expect(s[0].answered).toBe(3);
+  expect(s[1].avg).toBe(3);
+  expect(s[2].counts).toEqual([["a", 2], ["b", 1]]);
+  expect(s[3].counts).toEqual([["Da", 1], ["Nu", 1]]);
 });

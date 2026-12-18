@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireProfile } from "@/lib/auth";
-import { isPlatformMentor, storageName, type Bucket } from "@/lib/platform";
+import { canWarn } from "@/lib/permissions";
+import { isPlatformMentor, platformPeople, storageName, type Bucket } from "@/lib/platform";
 import { createUserClient } from "@/lib/supabase/server";
 
 export type FormState = { ok: boolean; message: string } | null;
@@ -486,16 +487,31 @@ export async function issueWarning(_prev: FormState, formData: FormData): Promis
   const parsed = z
     .object({ studentId: z.string().min(1).max(100), body: z.string().trim().min(1, "Scrie motivul").max(2000) })
     .safeParse(Object.fromEntries(formData));
-  if (!me || !isPlatformMentor(me)) return fail("Doar mentorii PN dau avertismente.");
+  if (!me) return fail("Nu ai acces.");
   if (!parsed.success) return fail(parsed.error.issues[0].message);
-  const { error } = await createUserClient().from("warnings").insert({ student_id: parsed.data.studentId, issued_by: me.clerkId, body: parsed.data.body });
+  const db = createUserClient();
+  const target = (await platformPeople(db)).list.find((p) => p.clerk_id === parsed.data.studentId);
+  if (!target || target.clerk_id === me.clerkId) return fail("Persoană invalidă.");
+  // president: anyone; VP PN: only mentors (RLS can_warn re-checks)
+  if (!canWarn(me, target.is_mentor)) return fail("Nu ai dreptul să dai avertisment acestei persoane.");
+  const { error } = await db.from("warnings").insert({ student_id: target.clerk_id, issued_by: me.clerkId, body: parsed.data.body });
   return error ? fail("Avertismentul nu a putut fi salvat.") : done("Avertisment trimis.");
 }
 
 export async function archiveWarning(warningId: string): Promise<FormState> {
   if (!(await actor()) || !id.safeParse(warningId).success) return fail("Cerere invalidă.");
   const { data } = await createUserClient().from("warnings").update({ archived: true }).eq("id", warningId).select("id");
-  return data?.length ? done("Arhivat.") : fail("Doar cine l-a dat (sau VP PN) îl poate arhiva.");
+  return data?.length ? done("Arhivat.") : fail("Doar cine l-a dat, VP PN sau președintele îl poate arhiva.");
+}
+
+// ---------- challenges ----------
+
+export async function deleteChallenge(challengeId: string): Promise<FormState> {
+  const me = await actor();
+  if (!me || !isPlatformMentor(me) || !id.safeParse(challengeId).success) return fail("Cerere invalidă.");
+  const { data, error } = await createUserClient().from("challenges").delete().eq("id", challengeId).select("id");
+  if (error?.code === "23503") return fail("Are note acordate: arhivează-l în loc să-l ștergi.");
+  return data?.length ? done("Challenge șters.") : fail("Doar creatorul îl poate șterge.");
 }
 
 

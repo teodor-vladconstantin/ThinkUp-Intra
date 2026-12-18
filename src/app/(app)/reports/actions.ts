@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireProfile } from "@/lib/auth";
 import { canFillReports, canManageReports } from "@/lib/permissions";
-import { fieldsSchema, parseAnswers } from "@/lib/reports";
+import { departmentMeetings } from "@/lib/report-meetings";
+import { fieldsSchema, parseAnswers, reportPeriod } from "@/lib/reports";
 import { createUserClient } from "@/lib/supabase/server";
 
 export type FormState = { ok: boolean; message: string } | null;
@@ -51,24 +52,53 @@ export async function setReportFormOpen(formData: FormData) {
   revalidatePath("/reports", "layout");
 }
 
-export async function submitReport(_prev: FormState, formData: FormData): Promise<FormState> {
+// One report per department per month, editable all month: a mentor saves their department's
+// report (created on the first save, updated after), copying in that month's department meetings.
+// With a responseId it edits that report instead (CD, any month). RLS decides who may.
+export async function saveReport(_prev: FormState, formData: FormData): Promise<FormState> {
   const me = await requireProfile();
   if (!me) return fail("Nu ești autentificat.");
-  if (!canFillReports(me)) return fail("Doar mentorii completează rapoarte.");
-  const id = z.uuid().safeParse(formData.get("formId"));
-  if (!id.success) return fail("Formular invalid.");
-
   const db = createUserClient();
-  const { data: form } = await db.from("report_forms").select("fields, is_open").eq("id", id.data).maybeSingle();
-  if (!form?.is_open) return fail("Formularul nu mai e deschis.");
+  const responseId = z.uuid().safeParse(formData.get("responseId"));
+  const editing = responseId.success;
+  if (!editing && (!canFillReports(me) || me.departmentId === null)) return fail("Doar mentorii completează rapoarte.");
+
+  let formId = z.uuid().safeParse(formData.get("formId")).data;
+  if (editing) {
+    const { data: r } = await db.from("report_responses").select("form_id").eq("id", responseId.data).maybeSingle();
+    formId = r?.form_id;
+  }
+  if (!formId) return fail("Formular invalid.");
+
+  const { data: form } = await db.from("report_forms").select("fields, is_open").eq("id", formId).maybeSingle();
+  if (!form || (!editing && !form.is_open)) return fail("Formularul nu mai e deschis.");
   const fields = fieldsSchema.safeParse(form.fields);
   if (!fields.success) return fail("Formularul are o problemă.");
-
   const result = parseAnswers(fields.data, (n) => formData.getAll(n).filter((v): v is string => typeof v === "string"));
   if (!result.ok) return fail(result.message);
 
-  const { error } = await db.from("report_responses").insert({ form_id: id.data, submitted_by: me.clerkId, answers: result.answers });
-  if (error) return fail("Raportul nu a putut fi trimis.");
+  const now = new Date().toISOString();
+  if (editing) {
+    const { data } = await db.from("report_responses").update({ answers: result.answers, updated_at: now }).eq("id", responseId.data).select("id");
+    if (!data?.length) return fail("Nu poți modifica acest raport.");
+  } else {
+    const period = reportPeriod();
+    const meetings = await departmentMeetings(db, me.departmentId!, period);
+    const { data: existing } = await db.from("report_responses").select("id").eq("form_id", formId).eq("department_id", me.departmentId!).eq("period", period).maybeSingle();
+    const { error } = existing
+      ? await db.from("report_responses").update({ answers: result.answers, meetings, updated_at: now }).eq("id", existing.id)
+      : await db.from("report_responses").insert({ form_id: formId, submitted_by: me.clerkId, department_id: me.departmentId, period, answers: result.answers, meetings });
+    if (error) return fail("Raportul nu a putut fi salvat.");
+  }
   revalidatePath("/reports", "layout");
-  return { ok: true, message: "Raport trimis. Mulțumim!" };
+  return { ok: true, message: "Raport salvat. Îl poți modifica toată luna." };
+}
+
+export async function deleteReport(responseId: string): Promise<FormState> {
+  const me = await requireProfile();
+  if (!me || !z.uuid().safeParse(responseId).success) return fail("Cerere invalidă.");
+  const { data } = await createUserClient().from("report_responses").delete().eq("id", responseId).select("id");
+  if (!data?.length) return fail("Nu poți șterge acest raport.");
+  revalidatePath("/reports", "layout");
+  return { ok: true, message: "Șters." };
 }

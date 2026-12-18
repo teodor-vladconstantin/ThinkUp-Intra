@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import type { Profile } from "@/lib/auth";
 import { formatDate } from "@/lib/dates";
+import { canSeeWarnings, canWarn } from "@/lib/permissions";
 import { CRITERIA, MAX_CHALLENGE_SCORE, isPlatformMentor, platformPeople, schoolYear, signedUrls } from "@/lib/platform";
 import { createUserClient } from "@/lib/supabase/server";
 import {
@@ -168,7 +169,7 @@ export async function PersonView({ me, personId }: { me: Profile; personId: stri
           </Card>
         )}
 
-        {privateVisible && (
+        {(self || canSeeWarnings(me)) && (
           <Card>
             <CardHeader>
               <CardTitle>Avertismente</CardTitle>
@@ -183,7 +184,7 @@ export async function PersonView({ me, personId }: { me: Profile; personId: stri
                       <p className="whitespace-pre-wrap">{w.body}</p>
                       <p className="text-muted-foreground">
                         {people.name(w.issued_by)} · {formatDate(w.created_at)}
-                        {mentor && (
+                        {canSeeWarnings(me) && (
                           <ActionButton action={archiveWarning.bind(null, w.id)} confirmText="Arhivezi?">
                             Arhivează
                           </ActionButton>
@@ -192,7 +193,7 @@ export async function PersonView({ me, personId }: { me: Profile; personId: stri
                     </li>
                   ))}
               </ul>
-              {mentor && !self && (
+              {!self && canWarn(me, person.is_mentor) && (
                 <ActionForm action={issueWarning} submitLabel="Dă avertisment">
                   <input type="hidden" name="studentId" value={personId} />
                   <textarea name="body" required rows={2} maxLength={2000} placeholder="Motiv" aria-label="Motiv" className={fieldClass} />
