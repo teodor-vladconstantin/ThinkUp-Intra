@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { formatDate } from "@/lib/dates";
 import { MAX_CHALLENGE_SCORE, isPlatformMentor, platformPeople, requirePlatformProfile } from "@/lib/platform";
 import { createUserClient } from "@/lib/supabase/server";
-import { createChallenge, setChallengeArchived } from "../actions";
+import { createChallenge, deleteChallenge, setChallengeArchived } from "../actions";
 import { DatePicker } from "@/components/ui/date-picker";
 
 type Challenge = {
@@ -74,9 +74,14 @@ export default async function ChallengesPage(props: PageProps<"/platform/challen
                   {c.deadline && <Badge variant="secondary">până la {formatDate(c.deadline)}</Badge>}
                   <Badge variant="secondary">max {MAX_CHALLENGE_SCORE}p</Badge>
                   {mentor && c.created_by === me.clerkId && (
-                    <ActionButton action={setChallengeArchived.bind(null, c.id, !c.archived)} confirmText="Confirmă">
-                      {c.archived ? "Reactivează" : "Arhivează"}
-                    </ActionButton>
+                    <>
+                      <ActionButton action={setChallengeArchived.bind(null, c.id, !c.archived)} confirmText="Confirmă">
+                        {c.archived ? "Reactivează" : "Arhivează"}
+                      </ActionButton>
+                      <ActionButton action={deleteChallenge.bind(null, c.id)} confirmText="Ștergi definitiv?">
+                        Șterge
+                      </ActionButton>
+                    </>
                   )}
                 </span>
               </CardHeader>

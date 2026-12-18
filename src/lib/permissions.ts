@@ -151,6 +151,18 @@ export function canManageZones(a: WithDepartment) {
   return a.isSuperadmin || (a.role === "vp" && a.departmentName === "PN");
 }
 
+// Mirrors can_warn(): the president (and superadmin) warn anyone on the platform,
+// the VP PN only PN mentors. Never yourself.
+export function canWarn(a: Actor & MaybeDept, targetIsMentor: boolean) {
+  if (a.isSuperadmin || a.role === "president") return true;
+  return a.role === "vp" && a.departmentName === "PN" && targetIsMentor;
+}
+
+// Mirrors warn_read / warn_upd: PN, plus the president who warns outside PN.
+export function canSeeWarnings(a: Actor & MaybeDept) {
+  return isPnMember(a) || a.role === "president";
+}
+
 // ---------- admin ----------
 
 export type ManagedUser = { clerkId: string; role: AppRole; departmentId: number | null; isSuperadmin: boolean };

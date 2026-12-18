@@ -140,6 +140,45 @@ export function parseAnswers(
   return { ok: true, answers };
 }
 
+// A department's meeting of the report's month, copied into the report on every save.
+export type MeetingSnapshot = { title: string; held_at: string; minutes: string | null; decisions: string[] };
+
+// First day of the current month in Romania, "YYYY-MM-01" (mirrors report_period() in SQL).
+export function reportPeriod(now = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Bucharest", year: "numeric", month: "2-digit" }).formatToParts(now);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return `${get("year")}-${get("month")}-01`;
+}
+
+export function nextPeriod(period: string): string {
+  const [y, m] = period.split("-").map(Number);
+  return m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`;
+}
+
+export type FieldStat = { field: ReportField; answered: number; avg?: number; sum?: number; counts?: [string, number][] };
+
+// Per-field summary over the answers of many reports: averages for numbers/scales,
+// tallies for choices and yes/no, otherwise just how many answered.
+export function summarize(fields: ReportField[], rows: Record<string, Answer>[]): FieldStat[] {
+  return fields.map((field) => {
+    const values = rows.map((r) => r[field.id]).filter((v): v is Answer => v !== undefined);
+    const stat: FieldStat = { field, answered: values.length };
+    if (field.type === "number" || field.type === "scale") {
+      const nums = values.filter((v): v is number => typeof v === "number");
+      stat.sum = nums.reduce((a, b) => a + b, 0);
+      stat.avg = nums.length ? stat.sum / nums.length : undefined;
+    } else if (field.type === "yesno" || field.type === "select" || field.type === "multiselect") {
+      const tally = new Map<string, number>();
+      for (const v of values.flat()) {
+        const key = typeof v === "boolean" ? (v ? "Da" : "Nu") : String(v);
+        tally.set(key, (tally.get(key) ?? 0) + 1);
+      }
+      stat.counts = [...tally].sort((a, b) => b[1] - a[1]);
+    }
+    return stat;
+  });
+}
+
 // Plain text for the results table.
 export function formatAnswer(a: Answer | undefined): string {
   if (a === undefined) return "—";
