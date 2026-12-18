@@ -301,10 +301,41 @@ export default async function ProjectPage(props: PageProps<"/platform/projects/[
                       </ActionForm>
                     )}
 
-                    {sheet && ownSheet && (
+                    {!ownSheet && !sheet && <p className="text-sm text-muted-foreground">Nu a completat fișa încă.</p>}
+                    {!ownSheet && sheet && (
+                      <dl className="space-y-3 text-sm">
+                        <p className="text-muted-foreground">
+                          {sheet.student_name} · {sheet.school_name} · {sheet.zone_county} · {sheet.challenge_title} · {formatDate(sheet.activity_date)} · ~{sheet.participants_count} participanți
+                        </p>
+                        {(
+                          [
+                            ["1. Descrierea activității", sheet.activity_description],
+                            ["2. Ce a avut special activitatea", sheet.special_activity],
+                            ["3. Ce le-a plăcut cel mai mult participanților", sheet.participant_feedback],
+                            ["4. Invitat", [sheet.guest_name, sheet.guest_occupation, sheet.guest_reason, sheet.guest_topics].filter(Boolean).join("\n")],
+                            ["5. Ce ar îmbunătăți", sheet.improvements],
+                            ["6. Timeline: planificarea", sheet.planning_timeline],
+                            ["Pregătirea materialelor", sheet.materials_timeline],
+                            ["Promovarea", sheet.promotion_timeline],
+                            ["Desfășurarea", sheet.activity_timeline],
+                            ["Colectarea feedback-ului", sheet.feedback_timeline],
+                          ] as const
+                        ).map(([label, value]) =>
+                          value ? (
+                            <div key={label}>
+                              <dt className="font-medium">{label}</dt>
+                              <dd className="whitespace-pre-wrap text-muted-foreground">{value}</dd>
+                            </div>
+                          ) : null,
+                        )}
+                      </dl>
+                    )}
+
+                    {sheet && (
                       <div className="space-y-4">
                         {(["preparation", "activity", "participants"] as const).map((category) => {
                           const label = category === "preparation" ? "Din timpul pregătirii" : category === "activity" ? "Din timpul activității" : "Cu participanții";
+                          if (!ownSheet && !photos.some((photo) => photo.category === category)) return null;
                           return (
                             <div key={category} className="space-y-2">
                               <p className="text-sm font-medium">{label}</p>
@@ -313,19 +344,23 @@ export default async function ProjectPage(props: PageProps<"/platform/projects/[
                                   <div key={photo.id} className="space-y-1">
                                     {/* eslint-disable-next-line @next/next/no-img-element -- signed Storage URL */}
                                     <img src={urls.get(photo.storage_path)} alt={photo.name} className="aspect-square w-full rounded-lg object-cover" />
-                                    <ActionButton action={deleteStudentSheetPhoto.bind(null, photo.id)} confirmText="Ștergi poza?">
-                                      Șterge
-                                    </ActionButton>
+                                    {ownSheet && (
+                                      <ActionButton action={deleteStudentSheetPhoto.bind(null, photo.id)} confirmText="Ștergi poza?">
+                                        Șterge
+                                      </ActionButton>
+                                    )}
                                   </div>
                                 ))}
                               </div>
-                              <FileUpload
-                                bucket="project-files"
-                                folder={`${project.id}/student-sheets/${studentId}/${category}`}
-                                accept="image/*"
-                                label={`Încarcă: ${label}`}
-                                complete={addStudentSheetPhoto.bind(null, project.id, category)}
-                              />
+                              {ownSheet && (
+                                <FileUpload
+                                  bucket="project-files"
+                                  folder={`${project.id}/student-sheets/${studentId}/${category}`}
+                                  accept="image/*"
+                                  label={`Încarcă: ${label}`}
+                                  complete={addStudentSheetPhoto.bind(null, project.id, category)}
+                                />
+                              )}
                             </div>
                           );
                         })}
