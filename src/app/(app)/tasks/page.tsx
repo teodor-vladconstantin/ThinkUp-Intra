@@ -6,6 +6,7 @@ import { TaskCard } from "@/components/tasks/task-card";
 import { Button } from "@/components/ui/button";
 import { requireProfile } from "@/lib/auth";
 import { DEFAULT_PAGE_SIZE, parsePage } from "@/lib/pagination";
+import { isCd } from "@/lib/permissions";
 import { createUserClient } from "@/lib/supabase/server";
 import { listTasks } from "@/lib/tasks-server";
 import { cn } from "@/lib/utils";
@@ -20,12 +21,18 @@ export default async function TasksPage(props: PageProps<"/tasks">) {
   const page = parsePage(sp.page);
 
   const isMentor = profile.role === "mentor";
-  const scope = isMentor && sp.scope !== "mine" ? "dept" : "mine";
+  // CD and superadmin see every department's tasks (RLS allows it); the superadmin lands there by default.
+  const seeAll = isCd(profile);
+  const scope = seeAll
+    ? sp.scope === "mine" || (sp.scope !== "all" && !profile.isSuperadmin) ? "mine" : "all"
+    : isMentor && sp.scope !== "mine" ? "dept" : "mine";
   const overdueOnly = sp.alert === "overdue";
 
   const { tasks, total } = await listTasks(createUserClient(), (q) => {
     let query =
-      scope === "dept" && profile.departmentId !== null
+      scope === "all"
+        ? q
+        : scope === "dept" && profile.departmentId !== null
         ? q.or(`department_id.eq.${profile.departmentId},requesting_department_id.eq.${profile.departmentId}`)
         : q.eq("assignee_id", profile.clerkId);
     if (overdueOnly) query = query.eq("alert", "overdue");
@@ -40,7 +47,7 @@ export default async function TasksPage(props: PageProps<"/tasks">) {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-3">
           <SectionLabel>Sarcini</SectionLabel>
-          <h1 className="text-2xl font-semibold">{overdueOnly ? "Sarcini întârziate" : "Sarcinile mele"}</h1>
+          <h1 className="text-2xl font-semibold">{overdueOnly ? "Sarcini întârziate" : scope === "all" ? "Toate sarcinile" : "Sarcinile mele"}</h1>
         </div>
         <Button asChild data-tour="new-task">
           <Link href="/tasks/new">Sarcină nouă</Link>
@@ -48,16 +55,22 @@ export default async function TasksPage(props: PageProps<"/tasks">) {
       </div>
 
       <nav className="flex flex-wrap gap-2 text-sm" aria-label="Filtre" data-tour="tasks-filters">
+        {seeAll && (
+          <>
+            <FilterLink href="/tasks?scope=all" active={scope === "all" && !overdueOnly}>Toate departamentele</FilterLink>
+            <FilterLink href="/tasks?scope=mine" active={scope === "mine" && !overdueOnly}>Doar ale mele</FilterLink>
+          </>
+        )}
         {isMentor && (
           <>
             <FilterLink href="/tasks" active={scope === "dept" && !overdueOnly}>Tot departamentul</FilterLink>
             <FilterLink href="/tasks?scope=mine" active={scope === "mine" && !overdueOnly}>Doar ale mele</FilterLink>
           </>
         )}
-        <FilterLink href={isMentor ? "/tasks?scope=mine&alert=overdue" : "/tasks?alert=overdue"} active={overdueOnly}>
+        <FilterLink href={isMentor || seeAll ? `/tasks?scope=${scope === "all" ? "all" : "mine"}&alert=overdue` : "/tasks?alert=overdue"} active={overdueOnly}>
           Întârziate
         </FilterLink>
-        {overdueOnly && !isMentor && <FilterLink href="/tasks" active={false}>Toate</FilterLink>}
+        {overdueOnly && !isMentor && !seeAll && <FilterLink href="/tasks" active={false}>Toate</FilterLink>}
       </nav>
 
       <Pagination
@@ -65,7 +78,7 @@ export default async function TasksPage(props: PageProps<"/tasks">) {
         page={page}
         pageSize={DEFAULT_PAGE_SIZE}
         total={total}
-        params={{ ...(scope === "mine" && isMentor ? { scope: "mine" } : {}), ...(overdueOnly ? { alert: "overdue" } : {}) }}
+        params={{ ...(scope === "mine" && (isMentor || seeAll) ? { scope: "mine" } : {}), ...(scope === "all" ? { scope: "all" } : {}), ...(overdueOnly ? { alert: "overdue" } : {}) }}
         label="sarcini"
       />
 
@@ -94,7 +107,7 @@ export default async function TasksPage(props: PageProps<"/tasks">) {
         page={page}
         pageSize={DEFAULT_PAGE_SIZE}
         total={total}
-        params={{ ...(scope === "mine" && isMentor ? { scope: "mine" } : {}), ...(overdueOnly ? { alert: "overdue" } : {}) }}
+        params={{ ...(scope === "mine" && (isMentor || seeAll) ? { scope: "mine" } : {}), ...(scope === "all" ? { scope: "all" } : {}), ...(overdueOnly ? { alert: "overdue" } : {}) }}
         label="sarcini"
       />
     </div>
