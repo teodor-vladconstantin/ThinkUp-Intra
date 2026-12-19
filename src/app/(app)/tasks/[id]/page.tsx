@@ -15,6 +15,8 @@ import { createUserClient } from "@/lib/supabase/server";
 import { describeChanges } from "@/lib/task-history";
 import { assigneeName, PRIORITY_LABELS, STATUS_LABELS, TASK_SELECT, toTaskRef, type Task } from "@/lib/tasks";
 import { loadTaskFormOptions } from "@/lib/tasks-server";
+import { deleteTask } from "@/app/(app)/admin/edit-actions";
+import { ActionButton } from "@/components/platform/controls";
 import { archiveTask, updateTask } from "../actions";
 
 type Comment = { id: string; body: string; created_at: string; author: { full_name: string | null } | null };
@@ -147,8 +149,11 @@ export default async function TaskPage(props: PageProps<"/tasks/[id]">) {
                     zoneId: task.zone_id,
                   }}
                 />
-                <div className="border-t pt-4">
+                <div className="flex flex-wrap items-center gap-3 border-t pt-4">
                   <FormActionButton action={archiveTask} id={task.id} label="Arhivează sarcina" variant="outline" />
+                  {profile.isSuperadmin && (
+                    <ActionButton variant="outline" confirmText="Ștergi definitiv sarcina?" action={deleteTask.bind(null, task.id)}>Șterge definitiv</ActionButton>
+                  )}
                 </div>
               </CardContent>
             </Card>
