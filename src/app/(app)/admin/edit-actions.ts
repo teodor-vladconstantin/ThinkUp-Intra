@@ -37,8 +37,12 @@ export async function deleteMeeting(meetingId: string): Promise<FormState> {
   if (r?.ok) redirect("/meetings");
   return r;
 }
-export const deleteAnnouncement = (rowId: string) => hardDelete("announcements", rowId);
-export const deleteDocument = (rowId: string) => hardDelete("documents", rowId);
+export async function deleteAnnouncement(rowId: string): Promise<FormState> {
+  return hardDelete("announcements", rowId);
+}
+export async function deleteDocument(rowId: string): Promise<FormState> {
+  return hardDelete("documents", rowId);
+}
 
 // Decisions: whoever writes the meeting's minutes (and the superadmin) edits or removes them (decisions_update/delete).
 export async function updateDecision(_prev: FormState, formData: FormData): Promise<FormState> {
