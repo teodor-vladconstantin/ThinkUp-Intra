@@ -191,3 +191,23 @@ export const canManageReports = isCd;
 export function canFillReports(a: Actor) {
   return a.role === "mentor";
 }
+
+// ---------- monthly objectives + department report ----------
+
+// Mirrors can_write_dept_plan(): objectives, the general part of the report and unforeseen events.
+export function canWriteDeptPlan(a: Actor, departmentId: number | null) {
+  return a.isSuperadmin || a.role === "ceo" || a.role === "president" || (a.role === "vp" && departmentId !== null && departmentId === a.departmentId);
+}
+
+// Mirrors can_read_dept(): the CD and the department's own members.
+export function canReadDept(a: Actor, departmentId: number | null) {
+  return isCd(a) || (departmentId !== null && departmentId === a.departmentId);
+}
+
+// Mirrors can_edit_report(): privileged roles any entry; a mentor their own, this and last month.
+export function canEditReportEntry(a: Actor & { clerkId: string }, departmentId: number, memberId: string, period: string, currentPeriod: string) {
+  if (canWriteDeptPlan(a, departmentId)) return true;
+  const [y, m] = currentPeriod.split("-").map(Number);
+  const earliest = m === 1 ? `${y - 1}-12-01` : `${y}-${String(m - 1).padStart(2, "0")}-01`;
+  return a.role === "mentor" && a.departmentId === departmentId && memberId === a.clerkId && period >= earliest;
+}
