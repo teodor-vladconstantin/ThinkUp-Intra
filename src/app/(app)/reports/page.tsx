@@ -34,6 +34,10 @@ export default async function ReportsPage() {
           </Button>
         )}
       </div>
+      <Link href="/reports/monthly" className="block rounded-xl border bg-card p-4 hover:border-primary">
+        <p className="font-semibold text-primary">Raport lunar pe departament</p>
+        <p className="mt-1 text-sm text-muted-foreground">Activitatea fiecărui membru, legată de obiectivele lunii, cu ședințele, deciziile și evenimentele neprevăzute.</p>
+      </Link>
       {forms.length === 0 ? (
         <p className="text-sm text-muted-foreground">{manage ? "Niciun formular încă." : "Niciun formular deschis acum."}</p>
       ) : (

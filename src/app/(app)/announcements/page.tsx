@@ -8,6 +8,9 @@ import { requireProfile } from "@/lib/auth";
 import { formatDate } from "@/lib/dates";
 import { canManageOwn, canPostAnnouncement } from "@/lib/permissions";
 import { createUserClient } from "@/lib/supabase/server";
+import { deleteAnnouncement } from "@/app/(app)/admin/edit-actions";
+import { AnnouncementEdit } from "@/components/admin/inline-edits";
+import { ActionButton } from "@/components/platform/controls";
 import { archiveAnnouncement } from "./actions";
 
 export default async function AnnouncementsPage() {
@@ -50,6 +53,15 @@ export default async function AnnouncementsPage() {
                 )}
               </div>
               {a.body && <p className="mt-2 text-sm whitespace-pre-wrap">{a.body}</p>}
+              {canManageOwn(profile, a.author_id) && (
+                <details className="mt-2">
+                  <summary className="cursor-pointer text-xs text-primary">Editează</summary>
+                  <div className="mt-2 max-w-xl"><AnnouncementEdit a={a} /></div>
+                </details>
+              )}
+              {profile.isSuperadmin && (
+                <ActionButton confirmText="Ștergi definitiv?" action={deleteAnnouncement.bind(null, a.id)}>Șterge definitiv</ActionButton>
+              )}
               <p className="mt-2 text-xs text-muted-foreground">
                 {a.author?.full_name ?? "—"} · {formatDate(a.starts_at)}
                 {a.expires_at && ` · expiră pe ${formatDate(a.expires_at)}`}

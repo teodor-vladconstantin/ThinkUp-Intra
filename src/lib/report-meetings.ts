@@ -21,3 +21,19 @@ export async function departmentMeetings(db: ReturnType<typeof createUserClient>
     decisions: m.decisions.map((d) => d.text),
   }));
 }
+
+export type MonthMeeting = { id: string; title: string; held_at: string; minutes: string | null; attendees: string[]; decisions: { id: string; text: string }[] };
+
+// Same month window as departmentMeetings(), but live and with ids: the monthly report links to the
+// meetings (and shows their decisions) instead of copying them.
+export async function monthMeetings(db: ReturnType<typeof createUserClient>, departmentId: number, period: string): Promise<MonthMeeting[]> {
+  const { data } = await db
+    .from("meetings")
+    .select("id, title, held_at, minutes, attendees, decisions(id, text)")
+    .eq("kind", "department")
+    .eq("department_id", departmentId)
+    .gte("held_at", `${period}T00:00:00+02:00`)
+    .lt("held_at", `${nextPeriod(period)}T00:00:00+02:00`)
+    .order("held_at");
+  return (data ?? []) as unknown as MonthMeeting[];
+}

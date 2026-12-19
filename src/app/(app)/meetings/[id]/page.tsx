@@ -15,6 +15,9 @@ import { DEFAULT_PAGE_SIZE, parsePage } from "@/lib/pagination";
 import { canWriteMeeting } from "@/lib/permissions";
 import { createUserClient } from "@/lib/supabase/server";
 import { listTasks } from "@/lib/tasks-server";
+import { deleteDecision, deleteMeeting } from "@/app/(app)/admin/edit-actions";
+import { DecisionEdit } from "@/components/admin/inline-edits";
+import { ActionButton } from "@/components/platform/controls";
 import { updateMeeting } from "../actions";
 
 type Decision = { id: string; text: string; decided_at: string; author: { full_name: string | null } | null };
@@ -53,6 +56,9 @@ export default async function MeetingPage(props: PageProps<"/meetings/[id]">) {
         <p className="text-sm text-muted-foreground">
           {formatDate(meeting.held_at)} · minuta de {meeting.author?.full_name ?? "—"}
         </p>
+        {profile.isSuperadmin && (
+          <ActionButton variant="outline" confirmText="Ștergi ședința și deciziile ei?" action={deleteMeeting.bind(null, meeting.id)}>Șterge ședința</ActionButton>
+        )}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
@@ -157,7 +163,18 @@ export default async function MeetingPage(props: PageProps<"/meetings/[id]">) {
             <CardContent className="space-y-4">
               <ol className="list-decimal space-y-2 pl-5 text-sm">
                 {(decisions.data as unknown as Decision[] | null)?.map((d) => (
-                  <li key={d.id}>{d.text}</li>
+                  <li key={d.id}>
+                    {d.text}
+                    {editable && (
+                      <div className="mt-1 flex flex-wrap items-center gap-2">
+                        <details>
+                          <summary className="cursor-pointer text-xs text-primary">Editează</summary>
+                          <div className="mt-2"><DecisionEdit id={d.id} text={d.text} /></div>
+                        </details>
+                        <ActionButton confirmText="Ștergi?" action={deleteDecision.bind(null, d.id)}>Șterge</ActionButton>
+                      </div>
+                    )}
+                  </li>
                 ))}
               </ol>
               {editable && <DecisionForm meetingId={meeting.id} />}

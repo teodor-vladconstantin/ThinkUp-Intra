@@ -8,6 +8,9 @@ import { requireProfile } from "@/lib/auth";
 import { VISIBILITY_LABELS, type Visibility } from "@/lib/documents";
 import { canCreateDocument, canManageOwn } from "@/lib/permissions";
 import { createUserClient } from "@/lib/supabase/server";
+import { deleteDocument } from "@/app/(app)/admin/edit-actions";
+import { DocumentEdit } from "@/components/admin/inline-edits";
+import { ActionButton } from "@/components/platform/controls";
 import { archiveDocument } from "./actions";
 
 type Doc = {
@@ -16,6 +19,7 @@ type Doc = {
   url: string;
   visibility: Visibility;
   created_by: string | null;
+  department_id: number | null;
   department: { name: string } | null;
   creator: { full_name: string | null } | null;
 };
@@ -29,7 +33,7 @@ export default async function DocumentsPage() {
   const [{ data }, { data: departments }] = await Promise.all([
     db
       .from("documents")
-      .select("id, title, url, visibility, created_by, department:departments(name), creator:profiles!created_by(full_name)")
+      .select("id, title, url, visibility, created_by, department_id, department:departments(name), creator:profiles!created_by(full_name)")
       .eq("archived", false)
       .order("title"),
     db.from("departments").select("id, name").order("id"),
@@ -70,7 +74,16 @@ export default async function DocumentsPage() {
                 {d.department ? ` · ${d.department.name}` : ""} · {d.creator?.full_name ?? "—"}
               </span>
               {canManageOwn(profile, d.created_by) && (
-                <FormActionButton action={archiveDocument} id={d.id} label="Arhivează" />
+                <>
+                  <FormActionButton action={archiveDocument} id={d.id} label="Arhivează" />
+                  <details className="w-full">
+                    <summary className="cursor-pointer text-xs text-primary">Editează</summary>
+                    <div className="mt-2 max-w-xl"><DocumentEdit d={d} departments={departments ?? []} /></div>
+                  </details>
+                </>
+              )}
+              {profile.isSuperadmin && (
+                <ActionButton confirmText="Ștergi definitiv?" action={deleteDocument.bind(null, d.id)}>Șterge definitiv</ActionButton>
               )}
             </li>
           ))}
